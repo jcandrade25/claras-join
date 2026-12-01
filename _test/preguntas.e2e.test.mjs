@@ -56,8 +56,9 @@ test('las respuestas dicen lo que la app hace, sin prometer de más', async () =
     await page.goto(`${sitio.url}/`);
     const respuesta = (i) => page.locator('[data-pregunta]').nth(i).locator('.respuesta').textContent();
     assert.match(await respuesta(2), /No\. .*Claras nunca pide claves/s);
+    assert.match(await respuesta(3), /App Store/);
     assert.match(await respuesta(3), /desde el navegador/);
-    assert.doesNotMatch(await respuesta(3), /app de iPhone/);
+    assert.doesNotMatch(await respuesta(3), /mientras llega/);
     assert.match(await respuesta(4), /no vendemos tus datos/);
   } finally { await browser.close(); }
 });

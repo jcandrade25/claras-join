@@ -1,8 +1,9 @@
-// La invitación a un grupo (clarasapp.com/?c=CODIGO), con la misma lógica de
-// la página que había antes de la landing: en Android abre la app (y si no
-// está, ofrece Play y la web); en iPhone y computadores entra a la versión web
-// con el código puesto y deja copiarlo.
-import { URL_WEB, codigoDeInvitacion, tipoDispositivo, urlPlay } from './dispositivo.js';
+// La invitación a un grupo (clarasapp.com/?c=CODIGO). En Android abre la app (y
+// si no está, ofrece Play y la web). En iPhone el enlace abre la app si ya está
+// instalada (el archivo de Apple en .well-known), así que la página la ve quien
+// no la tiene: ofrece el App Store, copiar el código y la web. En el computador
+// entra a la versión web con el código puesto y deja copiarlo.
+import { URL_APP_STORE, URL_WEB, codigoDeInvitacion, tipoDispositivo, urlPlay } from './dispositivo.js';
 
 export function montarInvitacion(doc, location, nav) {
   const raiz = doc.querySelector('[data-invitacion]');
@@ -36,14 +37,24 @@ export function montarInvitacion(doc, location, nav) {
     pista.textContent = '¿No se abrió? Instala Claras y vuelve a tocar el enlace. Tu código quedará listo.';
     // Intento automático: si la app está instalada, Android cambia a Claras.
     setTimeout(() => { location.href = deepLink; }, 600);
+  } else if (tipo === 'ios') {
+    // No se intenta claras://: Safari da error si la app no está, y si está,
+    // el enlace de la invitación ya la habría abierto. La tienda es el botón principal.
+    abrir.hidden = true;
+    tienda.textContent = 'Descargar en el App Store';
+    tienda.setAttribute('href', URL_APP_STORE);
+    tienda.classList.replace('boton-papel', 'boton-acento');
+    tienda.hidden = false;
+    copiar.hidden = false;
+    enlaceWeb.setAttribute('href', web);
+    enlaceWeb.hidden = false;
+    pista.textContent = 'Instala Claras y vuelve a tocar el enlace. Tu código quedará listo.';
   } else {
-    // iPhone y computador: no hay app que abrir (claras:// da error en Safari).
+    // Computador: no hay app que abrir.
     abrir.textContent = 'Abrir Claras';
     abrir.setAttribute('href', web);
     copiar.hidden = false;
-    pista.textContent = tipo === 'ios'
-      ? '¿Ya usas Claras desde la pantalla de inicio? Ábrela, toca "Unirse con código" y pega el código.'
-      : 'Claras funciona en el navegador. En Android también puedes instalar la app.';
+    pista.textContent = 'Claras funciona en el navegador. En el celular también puedes instalar la app.';
   }
 
   copiar.addEventListener('click', () => {

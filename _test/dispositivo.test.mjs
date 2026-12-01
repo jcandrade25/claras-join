@@ -2,7 +2,7 @@
 // de invitación trae el enlace.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { URL_PLAY, URL_WEB, codigoDeInvitacion, tipoDispositivo } from '../js/dispositivo.js';
+import { URL_APP_STORE, URL_PLAY, URL_WEB, codigoDeInvitacion, tiendaDe, tipoDispositivo, urlPlay } from '../js/dispositivo.js';
 
 const UA = {
   androidChrome: 'Mozilla/5.0 (Linux; Android 14; SM-A145M) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36',
@@ -38,6 +38,15 @@ test('el código de invitación se limpia como antes', () => {
   assert.equal(codigoDeInvitacion('?c=%3Cscript%3E'), '');
   assert.equal(codigoDeInvitacion('?c=AB'), '');
   assert.equal(codigoDeInvitacion(''), '');
+});
+
+test('la tienda de cada aparato: el App Store en iPhone, Play con su campaña en lo demás', () => {
+  assert.equal(URL_APP_STORE, 'https://apps.apple.com/app/id6835220277');
+  assert.equal(tiendaDe('ios'), URL_APP_STORE);
+  assert.equal(tiendaDe('ios', 'invitacion'), URL_APP_STORE);
+  assert.equal(tiendaDe('android'), URL_PLAY);
+  assert.equal(tiendaDe('otro'), URL_PLAY);
+  assert.equal(tiendaDe('android', 'invitacion'), urlPlay('invitacion'));
 });
 
 test('los destinos: Play con su campaña y la versión web', () => {

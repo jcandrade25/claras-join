@@ -1,11 +1,12 @@
-// Los enlaces de invitación siguen funcionando como antes de la landing, y cada
-// botón de acción lleva a Play en cualquier aparato; la web solo se ofrece en iPhone.
+// Los enlaces de invitación siguen funcionando, y cada botón de acción lleva a la
+// tienda del aparato: el App Store en iPhone, Play en Android y en el computador.
+// La web se ofrece discreta en iPhone, y el App Store discreto en el computador.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { servir } from './servidor.mjs';
 import { abrir, UA } from './navegador.mjs';
-import { URL_PLAY, URL_WEB } from '../js/dispositivo.js';
+import { URL_APP_STORE, URL_PLAY, URL_WEB, urlPlay } from '../js/dispositivo.js';
 
 let sitio;
 before(async () => { sitio = await servir(fileURLToPath(new URL('..', import.meta.url))); });
@@ -42,16 +43,34 @@ test('en Android la invitación abre la app y ofrece Play y la web', async () =>
   try {
     assert.equal(await page.getAttribute('[data-abrir]', 'href'), 'claras://join/ABC123');
     assert.ok(await page.isVisible('[data-tienda]'));
+    assert.equal(await page.getAttribute('[data-tienda]', 'href'), urlPlay('invitacion'));
     assert.equal(await page.getAttribute('[data-web]', 'href'), `${URL_WEB}?c=ABC123`);
   } finally { await browser.close(); }
 });
 
-test('en iPhone la invitación entra a la web y deja copiar el código', async () => {
+test('en iPhone la invitación ofrece el App Store, copiar el código y la web', async () => {
   const { browser, page } = await pagina('/?c=ABC123', UA.iphone);
+  try {
+    assert.ok(await page.isVisible('[data-tienda]'));
+    assert.equal(await page.getAttribute('[data-tienda]', 'href'), URL_APP_STORE);
+    assert.equal((await page.textContent('[data-tienda]')).trim(), 'Descargar en el App Store');
+    // La tienda es el botón principal; el de abrir no sale, porque claras:// da error en Safari sin la app.
+    assert.ok(await page.$eval('[data-tienda]', (e) => e.classList.contains('boton-acento')));
+    assert.ok(await page.isHidden('[data-abrir]'));
+    assert.ok(await page.isVisible('[data-copiar]'));
+    assert.ok(await page.isVisible('[data-web]'));
+    assert.equal(await page.getAttribute('[data-web]', 'href'), `${URL_WEB}?c=ABC123`);
+    assert.match(await page.textContent('[data-pista-invitacion]'), /Instala Claras y vuelve a tocar el enlace/);
+  } finally { await browser.close(); }
+});
+
+test('en el computador la invitación entra a la web y deja copiar el código', async () => {
+  const { browser, page } = await pagina('/?c=ABC123', UA.windows, 1440, 900);
   try {
     assert.equal(await page.getAttribute('[data-abrir]', 'href'), `${URL_WEB}?c=ABC123`);
     assert.ok(await page.isVisible('[data-copiar]'));
     assert.ok(await page.isHidden('[data-tienda]'));
+    assert.match(await page.textContent('[data-pista-invitacion]'), /En el celular también puedes instalar la app/);
   } finally { await browser.close(); }
 });
 
@@ -113,16 +132,21 @@ test('desde la invitación, "¿Qué es Claras?" baja a la landing', async () => 
   } finally { await browser.close(); }
 });
 
-test('los botones de acción llevan a Play en cualquier celular o computador', async () => {
-  for (const ua of [UA.android, UA.iphone, UA.windows]) {
+test('los botones de acción llevan a la tienda del aparato: el App Store en iPhone, Play en lo demás', async () => {
+  const casos = [
+    [UA.iphone, URL_APP_STORE, 'Descargar en el App Store'],
+    [UA.android, URL_PLAY, 'Descargar en Google Play'],
+    [UA.windows, URL_PLAY, 'Descargar en Google Play'],
+  ];
+  for (const [ua, tienda, largo] of casos) {
     const { browser, page } = await pagina('/', ua, 1440);
     try {
       const enlaces = await page.$$eval('[data-accion]', (es) => es.map((e) => [e.dataset.accion, e.getAttribute('href'), e.textContent.trim()]));
       assert.ok(enlaces.length >= 2);
       for (const [tipo, href, texto] of enlaces) {
-        assert.equal(href, URL_PLAY, `${ua.slice(0, 40)} ${tipo}`);
+        assert.equal(href, tienda, `${ua.slice(0, 40)} ${tipo}`);
         if (tipo === 'corto') assert.equal(texto, 'Descargar');
-        if (tipo === 'largo') assert.equal(texto, 'Descargar en Google Play');
+        if (tipo === 'largo') assert.equal(texto, largo);
       }
     } finally { await browser.close(); }
   }
@@ -137,6 +161,22 @@ test('la versión web se ofrece solo en iPhone, discreta', async () => {
       for (let i = 0; i < await enlaces.count(); i++) {
         assert.equal(await enlaces.nth(i).isVisible(), visible, ua.slice(0, 40));
         assert.equal(await enlaces.nth(i).getAttribute('href'), URL_WEB);
+        assert.equal((await enlaces.nth(i).textContent()).trim(), '¿Prefieres no instalar nada? Úsala desde el navegador.');
+      }
+    } finally { await browser.close(); }
+  }
+});
+
+test('en el computador, un enlace discreto lleva al App Store a quien tiene iPhone', async () => {
+  for (const [ua, visible] of [[UA.windows, true], [UA.iphone, false], [UA.android, false]]) {
+    const { browser, page } = await pagina('/', ua);
+    try {
+      const enlaces = page.locator('[data-solo-computador]');
+      assert.ok(await enlaces.count() >= 1);
+      for (let i = 0; i < await enlaces.count(); i++) {
+        assert.equal(await enlaces.nth(i).isVisible(), visible, ua.slice(0, 40));
+        assert.equal(await enlaces.nth(i).getAttribute('href'), URL_APP_STORE);
+        assert.equal((await enlaces.nth(i).textContent()).trim(), '¿Tienes iPhone? Descárgala en el App Store.');
       }
     } finally { await browser.close(); }
   }

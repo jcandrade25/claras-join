@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { destinoCorto } from '../js/corto.js';
-import { URL_PLAY } from '../js/dispositivo.js';
+import { URL_APP_STORE, URL_PLAY } from '../js/dispositivo.js';
 
 const leer = (ruta) => readFileSync(new URL(`../${ruta}`, import.meta.url), 'utf8');
 const html = leer('index.html');
@@ -28,17 +28,29 @@ test('la imagen para compartir existe y pesa poco', () => {
   assert.ok(statSync(ruta).size < 300 * 1024);
 });
 
-test('los datos estructurados describen la app de Android, sin calificaciones inventadas', () => {
+test('los datos estructurados describen las apps de Android y de iPhone, sin calificaciones inventadas', () => {
   const bloque = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];
   assert.ok(bloque);
   const datos = JSON.parse(bloque);
   const tipos = datos['@graph'].map((d) => d['@type']);
-  assert.deepEqual(tipos.sort(), ['MobileApplication', 'Organization']);
-  const app = datos['@graph'].find((d) => d['@type'] === 'MobileApplication');
-  assert.equal(app.operatingSystem, 'ANDROID');
-  assert.equal(Number(app.offers.price), 0);
-  assert.equal(app.offers.priceCurrency, 'COP');
+  assert.deepEqual(tipos.sort(), ['MobileApplication', 'MobileApplication', 'Organization']);
+  const apps = datos['@graph'].filter((d) => d['@type'] === 'MobileApplication');
+  assert.deepEqual(apps.map((a) => a.operatingSystem).sort(), ['ANDROID', 'IOS']);
+  assert.equal(apps.find((a) => a.operatingSystem === 'ANDROID').url, URL_PLAY.split('&')[0]);
+  assert.equal(apps.find((a) => a.operatingSystem === 'IOS').url, URL_APP_STORE);
+  for (const app of apps) {
+    assert.equal(Number(app.offers.price), 0);
+    assert.equal(app.offers.priceCurrency, 'COP');
+  }
   assert.doesNotMatch(bloque, /aggregateRating|review/i);
+});
+
+test('la política y la página para eliminar la cuenta enlazan las dos tiendas', () => {
+  for (const ruta of ['privacidad.html', 'eliminar-cuenta.html']) {
+    const pagina = leer(ruta);
+    assert.ok(pagina.includes(`href="${URL_PLAY.split('&')[0]}"`), `${ruta}: Play`);
+    assert.ok(pagina.includes(`href="${URL_APP_STORE}"`), `${ruta}: App Store`);
+  }
 });
 
 test('robots.txt y sitemap.xml', () => {
@@ -76,7 +88,7 @@ test('/join/ es el puente de las invitaciones, con su propia tarjeta', () => {
   assert.match(pagina, /<noscript>/);
 });
 
-test('los enlaces cortos: Android a Play con su campaña, lo demás a la landing', () => {
+test('los enlaces cortos: Android a Play con su campaña, iPhone al App Store y lo demás a la landing', () => {
   for (const [ruta, fuente] of Object.entries(FUENTES)) {
     const pagina = leer(`${ruta}/index.html`);
     assert.match(pagina, /<meta name="robots" content="noindex">/, ruta);
@@ -85,6 +97,6 @@ test('los enlaces cortos: Android a Play con su campaña, lo demás a la landing
   }
   assert.ok(destinoCorto('tiktok', 'android').startsWith(URL_PLAY.split('&')[0]));
   assert.ok(destinoCorto('tiktok', 'android').includes('utm_source%3Dtiktok%26utm_medium%3Dsocial%26utm_campaign%3Dbio'));
-  assert.equal(destinoCorto('tiktok', 'ios'), 'https://clarasapp.com/');
+  assert.equal(destinoCorto('tiktok', 'ios'), URL_APP_STORE);
   assert.equal(destinoCorto('instagram', 'otro'), 'https://clarasapp.com/');
 });

@@ -38,8 +38,16 @@ test('la carta: todo lo gratis a $0 y Pro a $14.900 una sola vez, dentro de Pro'
   assert.equal((html.match(/\$14\.900/g) ?? []).length, 1);
   const pro = c.match(/data-grupo="pro"[\s\S]*$/)?.[0] ?? '';
   assert.ok(pro.includes('$14.900'));
-  assert.match(texto(c), /se compra en la app de Android/);
+  assert.match(texto(c), /se compra dentro de la app, en Android y en iPhone/);
   assert.doesNotMatch(texto(c), /versión web/);
+});
+
+test('la pregunta de iPhone lleva al App Store y sigue nombrando la web', () => {
+  const respuesta = html.match(/¿Funciona en iPhone\?<\/span><\/summary>\s*<p class="respuesta">([\s\S]*?)<\/p>/)?.[1] ?? '';
+  assert.ok(respuesta, 'falta la respuesta');
+  assert.ok(respuesta.includes('href="https://apps.apple.com/app/id6835220277"'));
+  assert.match(texto(respuesta), /app\.clarasapp\.com/);
+  assert.doesNotMatch(respuesta, /mientras llega/);
 });
 
 test('la pregunta del precio no contradice la carta, que cobra Pro', () => {
