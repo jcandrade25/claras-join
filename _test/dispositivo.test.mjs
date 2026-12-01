@@ -2,7 +2,7 @@
 // de invitación trae el enlace.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { URL_APP_STORE, URL_PLAY, URL_WEB, codigoDeInvitacion, tiendaDe, tipoDispositivo, urlPlay } from '../js/dispositivo.js';
+import { URL_APP_STORE, URL_PLAY, URL_WEB, codigoDeInvitacion, tiendaDe, tipoDispositivo, urlAppStore, urlPlay } from '../js/dispositivo.js';
 
 const UA = {
   androidChrome: 'Mozilla/5.0 (Linux; Android 14; SM-A145M) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36',
@@ -40,10 +40,11 @@ test('el código de invitación se limpia como antes', () => {
   assert.equal(codigoDeInvitacion(''), '');
 });
 
-test('la tienda de cada aparato: el App Store en iPhone, Play con su campaña en lo demás', () => {
+test('la tienda de cada aparato: el App Store en iPhone y Play en lo demás, cada uno con su campaña', () => {
   assert.equal(URL_APP_STORE, 'https://apps.apple.com/app/id6835220277');
-  assert.equal(tiendaDe('ios'), URL_APP_STORE);
-  assert.equal(tiendaDe('ios', 'invitacion'), URL_APP_STORE);
+  assert.equal(urlAppStore('landing'), 'https://apps.apple.com/app/apple-store/id6835220277?pt=129808517&ct=landing&mt=8');
+  assert.equal(tiendaDe('ios'), urlAppStore('landing'));
+  assert.equal(tiendaDe('ios', 'invitacion'), urlAppStore('invitacion'));
   assert.equal(tiendaDe('android'), URL_PLAY);
   assert.equal(tiendaDe('otro'), URL_PLAY);
   assert.equal(tiendaDe('android', 'invitacion'), urlPlay('invitacion'));

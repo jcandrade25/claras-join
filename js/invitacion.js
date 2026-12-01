@@ -3,7 +3,7 @@
 // instalada (el archivo de Apple en .well-known), así que la página la ve quien
 // no la tiene: ofrece el App Store, copiar el código y la web. En el computador
 // entra a la versión web con el código puesto y deja copiarlo.
-import { URL_APP_STORE, URL_WEB, codigoDeInvitacion, tipoDispositivo, urlPlay } from './dispositivo.js';
+import { URL_WEB, codigoDeInvitacion, tipoDispositivo, urlAppStore, urlPlay } from './dispositivo.js';
 
 export function montarInvitacion(doc, location, nav) {
   const raiz = doc.querySelector('[data-invitacion]');
@@ -42,7 +42,7 @@ export function montarInvitacion(doc, location, nav) {
     // el enlace de la invitación ya la habría abierto. La tienda es el botón principal.
     abrir.hidden = true;
     tienda.textContent = 'Descargar en el App Store';
-    tienda.setAttribute('href', URL_APP_STORE);
+    tienda.setAttribute('href', urlAppStore('invitacion'));
     tienda.classList.replace('boton-papel', 'boton-acento');
     tienda.hidden = false;
     copiar.hidden = false;

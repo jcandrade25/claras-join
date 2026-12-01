@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { servir } from './servidor.mjs';
 import { abrir, UA } from './navegador.mjs';
-import { URL_APP_STORE, URL_PLAY, URL_WEB, urlPlay } from '../js/dispositivo.js';
+import { URL_PLAY, URL_WEB, urlAppStore, urlPlay } from '../js/dispositivo.js';
 
 let sitio;
 before(async () => { sitio = await servir(fileURLToPath(new URL('..', import.meta.url))); });
@@ -52,7 +52,7 @@ test('en iPhone la invitación ofrece el App Store, copiar el código y la web',
   const { browser, page } = await pagina('/?c=ABC123', UA.iphone);
   try {
     assert.ok(await page.isVisible('[data-tienda]'));
-    assert.equal(await page.getAttribute('[data-tienda]', 'href'), URL_APP_STORE);
+    assert.equal(await page.getAttribute('[data-tienda]', 'href'), urlAppStore('invitacion'));
     assert.equal((await page.textContent('[data-tienda]')).trim(), 'Descargar en el App Store');
     // La tienda es el botón principal; el de abrir no sale, porque claras:// da error en Safari sin la app.
     assert.ok(await page.$eval('[data-tienda]', (e) => e.classList.contains('boton-acento')));
@@ -134,7 +134,7 @@ test('desde la invitación, "¿Qué es Claras?" baja a la landing', async () => 
 
 test('los botones de acción llevan a la tienda del aparato: el App Store en iPhone, Play en lo demás', async () => {
   const casos = [
-    [UA.iphone, URL_APP_STORE, 'Descargar en el App Store'],
+    [UA.iphone, urlAppStore('landing'), 'Descargar en el App Store'],
     [UA.android, URL_PLAY, 'Descargar en Google Play'],
     [UA.windows, URL_PLAY, 'Descargar en Google Play'],
   ];
@@ -175,7 +175,7 @@ test('en el computador, un enlace discreto lleva al App Store a quien tiene iPho
       assert.ok(await enlaces.count() >= 1);
       for (let i = 0; i < await enlaces.count(); i++) {
         assert.equal(await enlaces.nth(i).isVisible(), visible, ua.slice(0, 40));
-        assert.equal(await enlaces.nth(i).getAttribute('href'), URL_APP_STORE);
+        assert.equal(await enlaces.nth(i).getAttribute('href'), urlAppStore('landing'));
         assert.equal((await enlaces.nth(i).textContent()).trim(), '¿Tienes iPhone? Descárgala en el App Store.');
       }
     } finally { await browser.close(); }

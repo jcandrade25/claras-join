@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { destinoCorto } from '../js/corto.js';
-import { URL_APP_STORE, URL_PLAY } from '../js/dispositivo.js';
+import { URL_APP_STORE, URL_PLAY, urlAppStore } from '../js/dispositivo.js';
 
 const leer = (ruta) => readFileSync(new URL(`../${ruta}`, import.meta.url), 'utf8');
 const html = leer('index.html');
@@ -88,7 +88,7 @@ test('/join/ es el puente de las invitaciones, con su propia tarjeta', () => {
   assert.match(pagina, /<noscript>/);
 });
 
-test('los enlaces cortos: Android a Play con su campaña, iPhone al App Store y lo demás a la landing', () => {
+test('los enlaces cortos: Android a Play e iPhone al App Store, con la red como campaña; lo demás a la landing', () => {
   for (const [ruta, fuente] of Object.entries(FUENTES)) {
     const pagina = leer(`${ruta}/index.html`);
     assert.match(pagina, /<meta name="robots" content="noindex">/, ruta);
@@ -97,6 +97,7 @@ test('los enlaces cortos: Android a Play con su campaña, iPhone al App Store y 
   }
   assert.ok(destinoCorto('tiktok', 'android').startsWith(URL_PLAY.split('&')[0]));
   assert.ok(destinoCorto('tiktok', 'android').includes('utm_source%3Dtiktok%26utm_medium%3Dsocial%26utm_campaign%3Dbio'));
-  assert.equal(destinoCorto('tiktok', 'ios'), URL_APP_STORE);
+  assert.equal(destinoCorto('tiktok', 'ios'), urlAppStore('tiktok'));
+  assert.equal(destinoCorto('whatsapp', 'ios'), urlAppStore('whatsapp'));
   assert.equal(destinoCorto('instagram', 'otro'), 'https://clarasapp.com/');
 });
