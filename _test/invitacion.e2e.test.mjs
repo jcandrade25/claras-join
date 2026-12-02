@@ -1,6 +1,8 @@
 // Los enlaces de invitación siguen funcionando, y cada botón de acción lleva a la
 // tienda del aparato: el App Store en iPhone, Play en Android y en el computador.
-// La web se ofrece discreta en iPhone, y el App Store discreto en el computador.
+// En la invitación, la web pesa igual que la tienda (decisión del 2 de diciembre de
+// 2026, hasta la revisión del 12 de enero de 2027). En la landing sigue discreta en
+// iPhone, y el App Store discreto en el computador.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
@@ -44,7 +46,9 @@ test('en Android la invitación abre la app y ofrece Play y la web', async () =>
     assert.equal(await page.getAttribute('[data-abrir]', 'href'), 'claras://join/ABC123');
     assert.ok(await page.isVisible('[data-tienda]'));
     assert.equal(await page.getAttribute('[data-tienda]', 'href'), urlPlay('invitacion'));
+    assert.ok(await page.isVisible('[data-web]'));
     assert.equal(await page.getAttribute('[data-web]', 'href'), `${URL_WEB}?c=ABC123`);
+    assert.ok(await page.isHidden('[data-copiar]'));
   } finally { await browser.close(); }
 });
 
@@ -70,8 +74,44 @@ test('en el computador la invitación entra a la web y deja copiar el código', 
     assert.equal(await page.getAttribute('[data-abrir]', 'href'), `${URL_WEB}?c=ABC123`);
     assert.ok(await page.isVisible('[data-copiar]'));
     assert.ok(await page.isHidden('[data-tienda]'));
+    // El botón de abrir ya lleva a la web: no se ofrece dos veces.
+    assert.ok(await page.isHidden('[data-web]'));
     assert.match(await page.textContent('[data-pista-invitacion]'), /En el celular también puedes instalar la app/);
   } finally { await browser.close(); }
+});
+
+// Los botones visibles del talón, en el orden en que se leen.
+const botones = (page) => page.$$eval('.invitacion-acciones .boton', (es) => es.filter((e) => !e.hidden).map((e) => {
+  const c = getComputedStyle(e);
+  const r = e.getBoundingClientRect();
+  const que = ['abrir', 'tienda', 'web', 'copiar'].find((k) => k in e.dataset);
+  return { que, texto: e.textContent.trim(), fondo: c.backgroundColor, letra: `${c.color} ${c.fontSize} ${c.fontWeight}`, ancho: Math.round(r.width), arriba: r.top, abajo: r.bottom };
+}));
+
+test('en el celular, entrar desde el navegador pesa igual que la tienda y va justo después', async () => {
+  for (const [nombre, ua, ancho, alto, orden] of [
+    ['iPhone', UA.iphone, 390, 844, ['tienda', 'web', 'copiar']],
+    ['iPhone SE', UA.iphone, 375, 667, ['tienda', 'web', 'copiar']],
+    ['Android', UA.android, 390, 844, ['abrir', 'tienda', 'web']],
+    ['Android chico', UA.android, 360, 640, ['abrir', 'tienda', 'web']],
+  ]) {
+    const { browser, page } = await pagina('/?c=ABC123', ua, ancho, alto);
+    try {
+      const bs = await botones(page);
+      assert.deepEqual(bs.map((b) => b.que), orden, nombre);
+      const tienda = bs.find((b) => b.que === 'tienda');
+      const web = bs.find((b) => b.que === 'web');
+      assert.equal(web.texto, 'Entrar desde el navegador, sin instalar', nombre);
+      assert.equal(web.fondo, tienda.fondo, nombre);
+      assert.equal(web.letra, tienda.letra, nombre);
+      assert.equal(web.ancho, tienda.ancho, `${nombre}: tienda ${tienda.ancho}, web ${web.ancho}`);
+      // Apilados, sin montarse uno sobre otro.
+      for (let i = 1; i < bs.length; i++) assert.ok(bs[i].arriba >= bs[i - 1].abajo, `${nombre}: ${bs[i].que}`);
+      // Con los tres botones, el paso a la landing sigue a la vista.
+      const abajo = await page.$eval('[data-ver-landing]', (e) => e.getBoundingClientRect().bottom);
+      assert.ok(abajo <= alto, `${nombre}: el enlace a la landing queda en ${Math.round(abajo)}`);
+    } finally { await browser.close(); }
+  }
 });
 
 test('sin código, o con uno que no sirve, no hay talón', async () => {

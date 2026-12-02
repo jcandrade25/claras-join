@@ -1,8 +1,11 @@
 // La invitación a un grupo (clarasapp.com/?c=CODIGO). En Android abre la app (y
 // si no está, ofrece Play y la web). En iPhone el enlace abre la app si ya está
 // instalada (el archivo de Apple en .well-known), así que la página la ve quien
-// no la tiene: ofrece el App Store, copiar el código y la web. En el computador
-// entra a la versión web con el código puesto y deja copiarlo.
+// no la tiene: ofrece el App Store, la web y copiar el código. En el computador
+// entra a la versión web con el código puesto y deja copiarlo. En el celular, la
+// web va justo después de la tienda y con su mismo botón: entrar sin instalar es
+// lo que menos pide al invitado (decisión del 2 de diciembre de 2026, hasta la
+// revisión del 12 de enero de 2027; para volver atrás basta revertir este cambio).
 import { URL_WEB, codigoDeInvitacion, tipoDispositivo, urlAppStore, urlPlay } from './dispositivo.js';
 
 export function montarInvitacion(doc, location, nav) {
@@ -47,6 +50,7 @@ export function montarInvitacion(doc, location, nav) {
     tienda.hidden = false;
     copiar.hidden = false;
     enlaceWeb.setAttribute('href', web);
+    enlaceWeb.className = tienda.className;
     enlaceWeb.hidden = false;
     pista.textContent = 'Instala Claras y vuelve a tocar el enlace. Tu código quedará listo.';
   } else {

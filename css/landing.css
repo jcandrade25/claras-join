@@ -107,7 +107,10 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .invitacion-codigo { margin-top: 0.5rem; }
 .invitacion-codigo strong { margin-left: 0.4rem; font-weight: 800; font-stretch: 62%; font-size: var(--step-lead); letter-spacing: 0.04em; }
 .invitacion-acciones { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
-.invitacion-web { display: inline-block; margin-top: 0.75rem; }
+/* En el celular, los botones van apilados y del mismo ancho: la tienda y la web pesan igual. */
+@media (max-width: 40rem) {
+  .invitacion-acciones .boton { flex: 1 1 100%; text-align: center; text-wrap: balance; }
+}
 .invitacion-pista { margin-top: 0.5rem; font-size: var(--step-small); color: var(--tinta-suave); }
 .invitacion-pista:empty { display: none; }
 
