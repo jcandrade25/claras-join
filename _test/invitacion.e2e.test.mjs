@@ -85,7 +85,7 @@ const botones = (page) => page.$$eval('.invitacion-acciones .boton', (es) => es.
   const c = getComputedStyle(e);
   const r = e.getBoundingClientRect();
   const que = ['abrir', 'tienda', 'web', 'copiar'].find((k) => k in e.dataset);
-  return { que, texto: e.textContent.trim(), fondo: c.backgroundColor, letra: `${c.color} ${c.fontSize} ${c.fontWeight}`, ancho: Math.round(r.width), arriba: r.top, abajo: r.bottom };
+  return { que, texto: e.textContent.trim(), fondo: c.backgroundColor, letra: `${c.color} ${c.fontSize} ${c.fontWeight}`, ancho: Math.round(r.width), alto: Math.round(r.height), arriba: r.top, abajo: r.bottom };
 }));
 
 test('en el celular, entrar desde el navegador pesa igual que la tienda y va justo después', async () => {
@@ -101,10 +101,11 @@ test('en el celular, entrar desde el navegador pesa igual que la tienda y va jus
       assert.deepEqual(bs.map((b) => b.que), orden, nombre);
       const tienda = bs.find((b) => b.que === 'tienda');
       const web = bs.find((b) => b.que === 'web');
-      assert.equal(web.texto, 'Entrar desde el navegador, sin instalar', nombre);
+      assert.equal(web.texto, 'Entrar sin instalar', nombre);
       assert.equal(web.fondo, tienda.fondo, nombre);
       assert.equal(web.letra, tienda.letra, nombre);
       assert.equal(web.ancho, tienda.ancho, `${nombre}: tienda ${tienda.ancho}, web ${web.ancho}`);
+      assert.equal(web.alto, tienda.alto, `${nombre}: alto de la tienda ${tienda.alto}, de la web ${web.alto}`);
       // Apilados, sin montarse uno sobre otro.
       for (let i = 1; i < bs.length; i++) assert.ok(bs[i].arriba >= bs[i - 1].abajo, `${nombre}: ${bs[i].que}`);
       // Con los tres botones, el paso a la landing sigue a la vista.
