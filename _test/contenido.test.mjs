@@ -42,6 +42,13 @@ test('la carta: todo lo gratis a $0 y Pro a $14.900 una sola vez, dentro de Pro'
   assert.doesNotMatch(texto(c), /versión web/);
 });
 
+test('el primer párrafo dice de dónde es, cómo se cobra y que Pro es opcional', () => {
+  const bajada = texto(html.match(/<p class="bajada">([\s\S]*?)<\/p>/)?.[1] ?? '');
+  for (const palabra of ['colombiana', 'WhatsApp', 'Bre-B', 'registrarte']) assert.ok(bajada.includes(palabra), palabra);
+  // "Gratis" no va solo: las condiciones se ven igual que la oferta.
+  assert.match(bajada, /Gratis, con Pro opcional/);
+});
+
 test('la pregunta de iPhone lleva al App Store y sigue nombrando la web', () => {
   const respuesta = html.match(/¿Funciona en iPhone\?<\/span><\/summary>\s*<p class="respuesta">([\s\S]*?)<\/p>/)?.[1] ?? '';
   assert.ok(respuesta, 'falta la respuesta');

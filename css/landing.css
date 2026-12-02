@@ -599,7 +599,8 @@ html:not(.con-js) .guia-sin-js { display: inline; }
 .pregunta {
   --pestana: 12.5rem;
   --alto-pestana: 2.5rem;
-  --desfase: calc((100% - var(--pestana)) * var(--n) / 5);
+  /* Siete pestañas: la última (--n: 6) termina en el borde derecho. */
+  --desfase: calc((100% - var(--pestana)) * var(--n) / 6);
   position: relative;
   margin-top: calc(-1 * var(--alto-pestana));
   padding: calc(var(--alto-pestana) + 1rem) 2rem calc(var(--alto-pestana) + 0.75rem);
